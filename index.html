@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Quiz English - Grade 5</title>
+    <style>
+        :root { --primary: #1a73e8; --secondary: #34a853; --bg: #f8f9fa; --text: #202124; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .quiz-card { background: white; width: 95%; max-width: 500px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; padding: 20px; transition: all 0.3s; }
+        
+        /* Menu Utama */
+        #menu-screen { text-align: center; }
+        .btn-paket { display: block; width: 100%; padding: 15px; margin: 10px 0; border: none; background: var(--primary); color: white; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-paket:hover { background: #1557b0; transform: translateY(-2px); }
+
+        /* Area Kuis */
+        #quiz-screen { display: none; }
+        .progress-container { width: 100%; height: 8px; background: #eee; border-radius: 10px; margin-bottom: 20px; }
+        #progress-bar { width: 0%; height: 100%; background: var(--secondary); border-radius: 10px; transition: 0.3s; }
+        
+        .question-text { font-size: 18px; font-weight: bold; margin-bottom: 20px; min-height: 60px; }
+        .options-grid { display: grid; gap: 10px; }
+        .option { padding: 15px; border: 2px solid #e0e0e0; border-radius: 12px; cursor: pointer; transition: 0.2s; font-size: 16px; background: white; text-align: left; }
+        .option:hover { border-color: var(--primary); background: #f1f7fe; }
+        .option.correct { background: #d4edda; border-color: #28a745; color: #155724; }
+        .option.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+
+        .explanation { display: none; margin-top: 15px; padding: 15px; background: #e8f0fe; border-radius: 10px; font-size: 14px; border-left: 5px solid var(--primary); }
+        
+        .footer { margin-top: 25px; display: flex; justify-content: space-between; align-items: center; }
+        #next-btn { padding: 10px 25px; background: var(--text); color: white; border: none; border-radius: 8px; cursor: pointer; display: none; }
+        
+        /* Hasil Akhir */
+        #result-screen { display: none; text-align: center; }
+        .score-circle { width: 120px; height: 120px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 20px auto; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-card">
+    <!-- SCREEN 1: PILIH PAKET -->
+    <div id="menu-screen">
+        <h2 style="color: var(--primary);">English Bank Soal</h2>
+        <p>Pilih Paket Soal (Per Paket 40 Soal)</p>
+        <button class="btn-paket" onclick="startQuiz('paket1')">Paket 1: Daily Activities</button>
+        <button class="btn-paket" onclick="startQuiz('paket2')">Paket 2: Family & Hobbies</button>
+        <button class="btn-paket" onclick="startQuiz('paket3')">Paket 3: School Environment</button>
+    </div>
+
+    <!-- SCREEN 2: AREA KUIS -->
+    <div id="quiz-screen">
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        <div id="question-number" style="font-size: 12px; color: #666; margin-bottom: 5px;">Soal 1 dari 40</div>
+        <div class="question-text" id="question-text">Loading question...</div>
+        <div class="options-grid" id="options-grid"></div>
+        <div class="explanation" id="explanation"></div>
+        <div class="footer">
+            <div id="live-score">Skor: 0</div>
+            <button id="next-btn" onclick="nextQuestion()">Lanjut →</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: HASIL -->
+    <div id="result-screen">
+        <h2>Luar Biasa! ✨</h2>
+        <p>Kamu telah menyelesaikan kuis ini.</p>
+        <div class="score-circle" id="final-score">0</div>
+        <button class="btn-paket" onclick="location.reload()">Kembali ke Menu</button>
+    </div>
+</div>
+
+<script>
+// DATABASE SOAL (Anda bisa menambah ribuan soal di sini)
+const databaseSoal = {
+    paket1: [
+        { q: "I ... my teeth twice a day.", a: ["Brush", "Wash", "Comb", "Eat"], c: 0, e: "Menyikat gigi menggunakan kata 'Brush'." },
+        { q: "She ... to school by bus.", a: ["Go", "Goes", "Going", "Gone"], c: 1, e: "Subjek She menggunakan kata kerja +es (Goes)." },
+        // ... tambahkan sampai 40 soal di sini
+    ],
+    paket2: [
+        { q: "My father's sister is my ...", a: ["Uncle", "Cousin", "Aunt", "Mother"], c: 2, e: "Saudara perempuan ayah adalah bibi (Aunt)." },
+        // ... tambahkan sampai 40 soal di sini
+    ]
+};
+
+// Logika Kuis
+let currentPaket = [];
+let currentIdx = 0;
+let score = 0;
+
+function startQuiz(paketKey) {
+    currentPaket = databaseSoal[paketKey];
+    currentIdx = 0;
+    score = 0;
+    document.getElementById('menu-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    showQuestion();
+}
+
+function showQuestion() {
+    const data = currentPaket[currentIdx];
+    document.getElementById('question-text').innerHTML = data.q;
+    document.getElementById('question-number').innerText = `Soal ${currentIdx + 1} dari ${currentPaket.length}`;
+    
+    const optionsGrid = document.getElementById('options-grid');
+    optionsGrid.innerHTML = '';
+    
+    data.a.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.innerText = String.fromCharCode(65 + i) + ". " + opt;
+        btn.onclick = () => checkAnswer(i, data.c, btn);
+        optionsGrid.appendChild(btn);
+    });
+
+    document.getElementById('next-btn').style.display = 'none';
+    document.getElementById('explanation').style.display = 'none';
+    updateProgress();
+}
+
+function checkAnswer(selected, correct, btn) {
+    const options = document.querySelectorAll('.option');
+    for (let b of options) b.classList.add('disabled');
+
+    if (selected === correct) {
+        btn.classList.add('correct');
+        score++;
+    } else {
+        btn.classList.add('wrong');
+        options[correct].classList.add('correct');
+    }
+
+    document.getElementById('explanation').innerHTML = "<b>Pembahasan:</b> " + currentPaket[currentIdx].e;
+    document.getElementById('explanation').style.display = 'block';
+    document.getElementById('next-btn').style.display = 'block';
+    document.getElementById('live-score').innerText = "Skor: " + score;
+}
+
+function nextQuestion() {
+    currentIdx++;
+    if (currentIdx < currentPaket.length) {
+        showQuestion();
+    } else {
+        showResult();
+    }
+}
+
+function updateProgress() {
+    const percent = ((currentIdx) / currentPaket.length) * 100;
+    document.getElementById('progress-bar').style.width = percent + "%";
+}
+
+function showResult() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+    document.getElementById('final-score').innerText = Math.round((score / currentPaket.length) * 100);
+}
+</script>
+</body>
+</html>
